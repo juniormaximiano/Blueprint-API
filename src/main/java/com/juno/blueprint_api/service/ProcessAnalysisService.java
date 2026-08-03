@@ -1,0 +1,14 @@
+package com.juno.blueprint_api.service;
+
+import com.juno.blueprint_api.dto.request.AnalyzeProcessRequest;
+import com.juno.blueprint_api.dto.response.AnalyzeProcessResponse;
+import org.springframework.stereotype.Service;
+
+@Service
+public class ProcessAnalysisService {
+
+    public AnalyzeProcessResponse analyze(AnalyzeProcessRequest request) {
+        return new AnalyzeProcessResponse("Process received successfully."
+        );
+    }
+}
