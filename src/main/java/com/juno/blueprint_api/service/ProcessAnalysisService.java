@@ -33,9 +33,7 @@ public class ProcessAnalysisService {
         if (attentionPoints.isEmpty()) {
             recommendations.add("Mapeie etapas, responsaveis e tempo de execucao antes de otimizar.");
         }
-        String summary = request.description().length() > 180
-                ? request.description().substring(0, 180) + "..."
-                : request.description();
+        String summary = "Analise inicial concluida com regras locais.";
         AnalyzeProcessResponse response = new AnalyzeProcessResponse(UUID.randomUUID(), request.title(), request.type(), AnalysisStatus.COMPLETED,
                 summary, List.copyOf(attentionPoints), List.copyOf(recommendations));
         analyses.put(response.id(), response);
