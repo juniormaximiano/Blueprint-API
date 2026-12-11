@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 public class ProcessAnalysisService {
 
     public AnalyzeProcessResponse analyze(AnalyzeProcessRequest request) {
-        return new AnalyzeProcessResponse("Process received successfully."
-        );
+        return new AnalyzeProcessResponse(request.title(), request.type(),
+                request.description(), java.util.List.of(), java.util.List.of());
     }
 }

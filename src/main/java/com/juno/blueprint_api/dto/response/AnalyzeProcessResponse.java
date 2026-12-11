@@ -1,6 +1,12 @@
 package com.juno.blueprint_api.dto.response;
 
+import java.util.List;
+
 public record AnalyzeProcessResponse(
-        String message
+        String title,
+        String type,
+        String summary,
+        List<String> attentionPoints,
+        List<String> recommendations
 ) {
 }
