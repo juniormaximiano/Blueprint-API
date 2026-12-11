@@ -3,6 +3,8 @@ package com.juno.blueprint_api.controller;
 import com.juno.blueprint_api.dto.request.AnalyzeProcessRequest;
 import com.juno.blueprint_api.dto.response.AnalyzeProcessResponse;
 import com.juno.blueprint_api.service.ProcessAnalysisService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,6 +27,9 @@ public class ProcesAnalysisController {
     }
 
     @PostMapping
+    @Operation(summary = "Analyze a process", description = "Creates an analysis using local keyword rules.")
+    @ApiResponse(responseCode = "201", description = "Analysis created")
+    @ApiResponse(responseCode = "400", description = "Invalid request")
     public ResponseEntity<AnalyzeProcessResponse> analyze(@Valid @RequestBody AnalyzeProcessRequest request) {
         AnalyzeProcessResponse response = processAnalysisService.analyze(request);
 
@@ -32,6 +37,9 @@ public class ProcesAnalysisController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get an analysis by ID")
+    @ApiResponse(responseCode = "200", description = "Analysis found")
+    @ApiResponse(responseCode = "404", description = "Analysis not found")
     public ResponseEntity<AnalyzeProcessResponse> findById(@PathVariable UUID id) {
         return ResponseEntity.ok(processAnalysisService.findById(id));
     }

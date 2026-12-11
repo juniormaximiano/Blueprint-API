@@ -17,7 +17,23 @@ projeto ainda esta em desenvolvimento.
 
 ## API atual
 
-`POST /api/v1/processes` recebe uma descricao e retorna uma confirmacao.
+`POST /api/v1/processes` recebe um processo e retorna `201 Created` com a
+analise e um identificador. `GET /api/v1/processes/{id}` consulta o resultado.
+Por enquanto, os resultados ficam em memoria e desaparecem ao reiniciar a API.
+
+Exemplo de requisicao:
+
+```json
+{
+  "title": "Aprovacao de compras",
+  "description": "A equipe preenche uma planilha manual e espera a aprovacao do gestor.",
+  "type": "compras"
+}
+```
+
+A resposta inclui `id`, `title`, `type`, `status`, `summary`,
+`attentionPoints` e `recommendations`. A documentacao interativa fica em
+`/swagger-ui/index.html` quando a aplicacao esta em execucao.
 
 ## Requisitos
 
