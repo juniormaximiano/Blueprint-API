@@ -26,6 +26,25 @@ class ProcessAnalysisHttpTest {
 
     private MockMvc mockMvc;
 
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+    }
+
+    @Test
+    void returnsErrorsForEveryInvalidField() throws Exception {
+        mockMvc.perform(post("/api/v1/processes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "", "description": "Curta", "type": "compras"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.fieldErrors.title[0]").value("Title is required"))
+                .andExpect(jsonPath("$.fieldErrors.description[0]")
+                        .value("Description must have between 20 and 5000 characters"));
+    }
+
     @Test
     void returnsStructuredErrorForMalformedAnalysisId() throws Exception {
         mockMvc.perform(get("/api/v1/processes/invalid-id"))
@@ -44,12 +63,8 @@ class ProcessAnalysisHttpTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"))
                 .andExpect(jsonPath("$.message").value("Analysis not found"))
+                .andExpect(jsonPath("$.fieldErrors").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.path").value(path));
-    }
-
-    @BeforeEach
-    void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
     @Test
