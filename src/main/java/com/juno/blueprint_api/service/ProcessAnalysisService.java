@@ -30,6 +30,12 @@ public class ProcessAnalysisService {
     private final Map<UUID, AnalyzeProcessResponse> analyses = new ConcurrentHashMap<>();
 
     public AnalyzeProcessResponse analyze(AnalyzeProcessRequest request) {
+        AnalyzeProcessResponse response = buildAnalysis(request);
+        analyses.put(response.id(), response);
+        return response;
+    }
+
+    private AnalyzeProcessResponse buildAnalysis(AnalyzeProcessRequest request) {
         String decomposed = Normalizer.normalize(request.description().toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
         String normalized = ACCENTS.matcher(decomposed).replaceAll("");
         List<String> attentionPoints = new ArrayList<>();
@@ -51,10 +57,8 @@ public class ProcessAnalysisService {
             summary = "A análise precisa de mais detalhes para identificar pontos de atenção.";
             recommendations.add("Informe as etapas, os responsáveis e os tempos de espera do processo.");
         }
-        AnalyzeProcessResponse response = new AnalyzeProcessResponse(UUID.randomUUID(), request.title(), request.type(), AnalysisStatus.COMPLETED,
+        return new AnalyzeProcessResponse(UUID.randomUUID(), request.title(), request.type(), AnalysisStatus.COMPLETED,
                 summary, List.copyOf(attentionPoints), List.copyOf(recommendations));
-        analyses.put(response.id(), response);
-        return response;
     }
 
     public AnalyzeProcessResponse findById(UUID id) {
