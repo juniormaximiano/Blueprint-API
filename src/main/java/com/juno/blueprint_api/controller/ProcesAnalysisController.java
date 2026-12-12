@@ -46,6 +46,7 @@ public class ProcesAnalysisController {
     @GetMapping("/{id}")
     @Operation(summary = "Get an analysis by ID")
     @ApiResponse(responseCode = "200", description = "Analysis found")
+    @ApiResponse(responseCode = "400", description = "Invalid analysis ID")
     @ApiResponse(responseCode = "404", description = "Analysis not found")
     public ResponseEntity<AnalyzeProcessResponse> findById(@PathVariable UUID id) {
         return ResponseEntity.ok(processAnalysisService.findById(id));

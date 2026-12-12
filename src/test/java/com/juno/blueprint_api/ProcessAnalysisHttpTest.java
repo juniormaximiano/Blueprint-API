@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -24,6 +25,27 @@ class ProcessAnalysisHttpTest {
     private WebApplicationContext context;
 
     private MockMvc mockMvc;
+
+    @Test
+    void returnsStructuredErrorForMalformedAnalysisId() throws Exception {
+        mockMvc.perform(get("/api/v1/processes/invalid-id"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Invalid value for 'id'"))
+                .andExpect(jsonPath("$.path").value("/api/v1/processes/invalid-id"));
+    }
+
+    @Test
+    void returnsStructuredErrorForMissingAnalysis() throws Exception {
+        String path = "/api/v1/processes/00000000-0000-0000-0000-000000000000";
+        mockMvc.perform(get(path))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Analysis not found"))
+                .andExpect(jsonPath("$.path").value(path));
+    }
 
     @BeforeEach
     void setUp() {
