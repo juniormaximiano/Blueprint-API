@@ -5,6 +5,7 @@ import com.juno.blueprint_api.dto.response.AnalyzeProcessResponse;
 import com.juno.blueprint_api.service.ProcessAnalysisService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 import java.util.UUID;
 
@@ -30,10 +32,15 @@ public class ProcesAnalysisController {
     @Operation(summary = "Analyze a process", description = "Creates an analysis using local keyword rules.")
     @ApiResponse(responseCode = "201", description = "Analysis created")
     @ApiResponse(responseCode = "400", description = "Invalid request")
-    public ResponseEntity<AnalyzeProcessResponse> analyze(@Valid @RequestBody AnalyzeProcessRequest request) {
+    public ResponseEntity<AnalyzeProcessResponse> analyze(
+            @Valid @RequestBody AnalyzeProcessRequest request, HttpServletRequest servletRequest) {
         AnalyzeProcessResponse response = processAnalysisService.analyze(request);
 
-        return ResponseEntity.created(URI.create("/api/v1/processes/" + response.id())).body(response);
+        URI location = UriComponentsBuilder.fromPath(servletRequest.getRequestURI())
+                .pathSegment(response.id().toString())
+                .build(true)
+                .toUri();
+        return ResponseEntity.created(location).body(response);
     }
 
     @GetMapping("/{id}")
