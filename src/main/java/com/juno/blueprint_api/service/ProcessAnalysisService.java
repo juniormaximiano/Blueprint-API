@@ -46,10 +46,11 @@ public class ProcessAnalysisService {
             attentionPoints.add("O processo menciona retrabalho.");
             recommendations.add("Mapeie em quais etapas o trabalho volta para correção.");
         }
+        String summary = "Análise inicial concluída com regras locais.";
         if (attentionPoints.isEmpty()) {
-            recommendations.add("Mapeie etapas, responsáveis e tempo de execução antes de otimizar.");
+            summary = "A análise precisa de mais detalhes para identificar pontos de atenção.";
+            recommendations.add("Informe as etapas, os responsáveis e os tempos de espera do processo.");
         }
-        String summary = "Analise inicial concluida com regras locais.";
         AnalyzeProcessResponse response = new AnalyzeProcessResponse(UUID.randomUUID(), request.title(), request.type(), AnalysisStatus.COMPLETED,
                 summary, List.copyOf(attentionPoints), List.copyOf(recommendations));
         analyses.put(response.id(), response);

@@ -33,6 +33,7 @@ class ProcessAnalysisTest {
         var response = service.analyze(request);
 
         assertEquals(AnalysisStatus.COMPLETED, response.status());
+        assertEquals("Análise inicial concluída com regras locais.", response.summary());
         assertEquals(2, response.attentionPoints().size());
         assertEquals(2, response.recommendations().size());
         assertFalse(response.summary().contains(request.description()));
@@ -72,5 +73,19 @@ class ProcessAnalysisTest {
                 response.attentionPoints());
         assertEquals(2, response.recommendations().size());
         assertTrue(response.recommendations().contains("Mapeie em quais etapas o trabalho volta para correção."));
+    }
+
+    @Test
+    void requestsSpecificDetailsWhenNoRuleMatches() {
+        var service = new ProcessAnalysisService();
+
+        var response = service.analyze(new AnalyzeProcessRequest(
+                "Conferência", "A equipe confere os pedidos recebidos durante o dia.", "compras"));
+
+        assertEquals(AnalysisStatus.COMPLETED, response.status());
+        assertTrue(response.attentionPoints().isEmpty());
+        assertEquals("A análise precisa de mais detalhes para identificar pontos de atenção.", response.summary());
+        assertEquals(List.of("Informe as etapas, os responsáveis e os tempos de espera do processo."),
+                response.recommendations());
     }
 }
