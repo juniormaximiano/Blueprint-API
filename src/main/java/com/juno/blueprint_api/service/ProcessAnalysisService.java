@@ -24,6 +24,8 @@ public class ProcessAnalysisService {
             "\\b(?:espera|esperas|esperam|esperar|esperando|aprovacao|aprovacoes|"
                     + "aprova|aprovam|aprovar|aprovad[oa]s?|aprovando)\\b",
             Pattern.UNICODE_CHARACTER_CLASS);
+    private static final Pattern REWORK = Pattern.compile(
+            "\\b(?:retrabalhos?|refazer)\\b", Pattern.UNICODE_CHARACTER_CLASS);
 
     private final Map<UUID, AnalyzeProcessResponse> analyses = new ConcurrentHashMap<>();
 
@@ -39,6 +41,10 @@ public class ProcessAnalysisService {
         if (WAIT_OR_APPROVAL.matcher(normalized).find()) {
             attentionPoints.add("O processo menciona espera ou aprovação.");
             recommendations.add("Defina prazos e responsáveis para cada etapa de aprovação.");
+        }
+        if (REWORK.matcher(normalized).find()) {
+            attentionPoints.add("O processo menciona retrabalho.");
+            recommendations.add("Mapeie em quais etapas o trabalho volta para correção.");
         }
         if (attentionPoints.isEmpty()) {
             recommendations.add("Mapeie etapas, responsáveis e tempo de execução antes de otimizar.");

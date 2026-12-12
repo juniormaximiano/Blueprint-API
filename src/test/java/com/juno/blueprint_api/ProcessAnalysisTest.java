@@ -59,4 +59,18 @@ class ProcessAnalysisTest {
 
         assertTrue(response.attentionPoints().isEmpty());
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Há retrabalho", "A equipe precisa refazer a conferência"})
+    void detectsReworkAlongsideOtherRules(String step) {
+        var service = new ProcessAnalysisService();
+
+        var response = service.analyze(new AnalyzeProcessRequest(
+                "Compras", "A equipe preenche uma planilha manual. " + step + ".", "compras"));
+
+        assertEquals(List.of("O processo menciona trabalho manual.", "O processo menciona retrabalho."),
+                response.attentionPoints());
+        assertEquals(2, response.recommendations().size());
+        assertTrue(response.recommendations().contains("Mapeie em quais etapas o trabalho volta para correção."));
+    }
 }
