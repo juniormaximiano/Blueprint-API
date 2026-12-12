@@ -6,31 +6,42 @@ import com.juno.blueprint_api.dto.response.AnalysisStatus;
 import com.juno.blueprint_api.exception.AnalysisNotFoundException;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
-import java.util.UUID;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 @Service
 public class ProcessAnalysisService {
+    private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
+    private static final Pattern MANUAL_WORK = Pattern.compile(
+            "\\b(?:manual|manuais|manualmente|planilhas?)\\b", Pattern.UNICODE_CHARACTER_CLASS);
+    private static final Pattern WAIT_OR_APPROVAL = Pattern.compile(
+            "\\b(?:espera|esperas|esperam|esperar|esperando|aprovacao|aprovacoes|"
+                    + "aprova|aprovam|aprovar|aprovad[oa]s?|aprovando)\\b",
+            Pattern.UNICODE_CHARACTER_CLASS);
+
     private final Map<UUID, AnalyzeProcessResponse> analyses = new ConcurrentHashMap<>();
 
     public AnalyzeProcessResponse analyze(AnalyzeProcessRequest request) {
-        String normalized = request.description().toLowerCase(Locale.ROOT);
+        String decomposed = Normalizer.normalize(request.description().toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+        String normalized = ACCENTS.matcher(decomposed).replaceAll("");
         List<String> attentionPoints = new ArrayList<>();
         List<String> recommendations = new ArrayList<>();
-        if (normalized.contains("manual") || normalized.contains("planilha")) {
+        if (MANUAL_WORK.matcher(normalized).find()) {
             attentionPoints.add("O processo menciona trabalho manual.");
             recommendations.add("Avalie quais tarefas repetitivas podem ser automatizadas.");
         }
-        if (normalized.contains("espera") || normalized.contains("aprova")) {
-            attentionPoints.add("O processo menciona espera ou aprovacao.");
-            recommendations.add("Defina prazos e responsaveis para cada etapa de aprovacao.");
+        if (WAIT_OR_APPROVAL.matcher(normalized).find()) {
+            attentionPoints.add("O processo menciona espera ou aprovação.");
+            recommendations.add("Defina prazos e responsáveis para cada etapa de aprovação.");
         }
         if (attentionPoints.isEmpty()) {
-            recommendations.add("Mapeie etapas, responsaveis e tempo de execucao antes de otimizar.");
+            recommendations.add("Mapeie etapas, responsáveis e tempo de execução antes de otimizar.");
         }
         String summary = "Analise inicial concluida com regras locais.";
         AnalyzeProcessResponse response = new AnalyzeProcessResponse(UUID.randomUUID(), request.title(), request.type(), AnalysisStatus.COMPLETED,

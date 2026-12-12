@@ -5,6 +5,10 @@ import com.juno.blueprint_api.dto.response.AnalysisStatus;
 import com.juno.blueprint_api.service.ProcessAnalysisService;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -33,5 +37,26 @@ class ProcessAnalysisTest {
         assertEquals(2, response.recommendations().size());
         assertFalse(response.summary().contains(request.description()));
         assertEquals(response, service.findById(response.id()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"APROVAÇÃO", "aprovacao", "aprovações"})
+    void detectsApprovalWithOrWithoutAccents(String keyword) {
+        var service = new ProcessAnalysisService();
+
+        var response = service.analyze(new AnalyzeProcessRequest(
+                "Compras", "A equipe precisa de " + keyword + ".", "compras"));
+
+        assertEquals(List.of("O processo menciona espera ou aprovação."), response.attentionPoints());
+    }
+
+    @Test
+    void ignoresKeywordsInsideOtherWords() {
+        var service = new ProcessAnalysisService();
+
+        var response = service.analyze(new AnalyzeProcessRequest(
+                "Pesquisa", "A equipe tem esperança de melhorar a desmanualização.", "pesquisa"));
+
+        assertTrue(response.attentionPoints().isEmpty());
     }
 }
