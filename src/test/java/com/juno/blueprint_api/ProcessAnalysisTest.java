@@ -2,6 +2,7 @@ package com.juno.blueprint_api;
 
 import com.juno.blueprint_api.dto.request.AnalyzeProcessRequest;
 import com.juno.blueprint_api.dto.response.AnalysisStatus;
+import com.juno.blueprint_api.repository.InMemoryAnalysisRepository;
 import com.juno.blueprint_api.service.ProcessAnalysisService;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ProcessAnalysisTest {
+    private final ProcessAnalysisService service = new ProcessAnalysisService(new InMemoryAnalysisRepository());
 
     @Test
     void rejectsMissingAndShortFields() {
@@ -26,7 +28,6 @@ class ProcessAnalysisTest {
 
     @Test
     void createsAndRetrievesAnalysisWithKeywordSuggestions() {
-        var service = new ProcessAnalysisService();
         var request = new AnalyzeProcessRequest("Compras",
                 "A equipe preenche uma planilha manual e espera aprovacao do gestor.", "compras");
 
@@ -43,8 +44,6 @@ class ProcessAnalysisTest {
     @ParameterizedTest
     @ValueSource(strings = {"APROVAÇÃO", "aprovacao", "aprovações"})
     void detectsApprovalWithOrWithoutAccents(String keyword) {
-        var service = new ProcessAnalysisService();
-
         var response = service.analyze(new AnalyzeProcessRequest(
                 "Compras", "A equipe precisa de " + keyword + ".", "compras"));
 
@@ -53,8 +52,6 @@ class ProcessAnalysisTest {
 
     @Test
     void ignoresKeywordsInsideOtherWords() {
-        var service = new ProcessAnalysisService();
-
         var response = service.analyze(new AnalyzeProcessRequest(
                 "Pesquisa", "A equipe tem esperança de melhorar a desmanualização.", "pesquisa"));
 
@@ -64,8 +61,6 @@ class ProcessAnalysisTest {
     @ParameterizedTest
     @ValueSource(strings = {"Há retrabalho", "A equipe precisa refazer a conferência"})
     void detectsReworkAlongsideOtherRules(String step) {
-        var service = new ProcessAnalysisService();
-
         var response = service.analyze(new AnalyzeProcessRequest(
                 "Compras", "A equipe preenche uma planilha manual. " + step + ".", "compras"));
 
@@ -77,8 +72,6 @@ class ProcessAnalysisTest {
 
     @Test
     void requestsSpecificDetailsWhenNoRuleMatches() {
-        var service = new ProcessAnalysisService();
-
         var response = service.analyze(new AnalyzeProcessRequest(
                 "Conferência", "A equipe confere os pedidos recebidos durante o dia.", "compras"));
 

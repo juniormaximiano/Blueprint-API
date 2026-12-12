@@ -4,15 +4,14 @@ import com.juno.blueprint_api.dto.request.AnalyzeProcessRequest;
 import com.juno.blueprint_api.dto.response.AnalyzeProcessResponse;
 import com.juno.blueprint_api.dto.response.AnalysisStatus;
 import com.juno.blueprint_api.exception.AnalysisNotFoundException;
+import com.juno.blueprint_api.repository.AnalysisRepository;
 import org.springframework.stereotype.Service;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 @Service
@@ -27,11 +26,15 @@ public class ProcessAnalysisService {
     private static final Pattern REWORK = Pattern.compile(
             "\\b(?:retrabalhos?|refazer)\\b", Pattern.UNICODE_CHARACTER_CLASS);
 
-    private final Map<UUID, AnalyzeProcessResponse> analyses = new ConcurrentHashMap<>();
+    private final AnalysisRepository analyses;
+
+    public ProcessAnalysisService(AnalysisRepository analyses) {
+        this.analyses = analyses;
+    }
 
     public AnalyzeProcessResponse analyze(AnalyzeProcessRequest request) {
         AnalyzeProcessResponse response = buildAnalysis(request);
-        analyses.put(response.id(), response);
+        analyses.save(response);
         return response;
     }
 
@@ -62,10 +65,6 @@ public class ProcessAnalysisService {
     }
 
     public AnalyzeProcessResponse findById(UUID id) {
-        AnalyzeProcessResponse response = analyses.get(id);
-        if (response == null) {
-            throw new AnalysisNotFoundException();
-        }
-        return response;
+        return analyses.findById(id).orElseThrow(AnalysisNotFoundException::new);
     }
 }
