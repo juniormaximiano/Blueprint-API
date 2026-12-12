@@ -87,4 +87,26 @@ class ProcessAnalysisHttpTest {
                 .andExpect(status().isOk())
                 .andExpect(content().json(created.getContentAsString()));
     }
+
+    @Test
+    void preservesTheEmptyAttentionPointsOfAStoredAnalysis() throws Exception {
+        var created = mockMvc.perform(post("/api/v1/processes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "Conferência",
+                                  "description": "A equipe confere os pedidos recebidos durante o dia.",
+                                  "type": "compras"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse();
+
+        mockMvc.perform(get(created.getHeader(HttpHeaders.LOCATION)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.attentionPoints").isEmpty())
+                .andExpect(jsonPath("$.recommendations[0]")
+                        .value("Informe as etapas, os responsáveis e os tempos de espera do processo."))
+                .andExpect(jsonPath("$.description").doesNotHaveJsonPath());
+    }
 }
