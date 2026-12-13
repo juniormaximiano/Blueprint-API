@@ -22,6 +22,17 @@ Você precisa do **JDK 21**. Use o Maven Wrapper incluído no repositório.
 
 Com a aplicação rodando, abra o [Swagger UI](http://localhost:8080/swagger-ui/index.html) para testar os endpoints pelo navegador ou consulte a [especificação OpenAPI](http://localhost:8080/v3/api-docs).
 
+### Rodar pelo JAR
+
+Gere o pacote e inicie a aplicação a partir da raiz do repositório.
+
+```powershell
+.\mvnw.cmd verify
+java -jar target/blueprint-api-0.0.1-SNAPSHOT.jar
+```
+
+No Linux ou macOS, use `./mvnw verify` para gerar o JAR. A aplicação usa o mesmo arquivo H2 enquanto for iniciada no mesmo diretório com a configuração padrão.
+
 ## Criar e consultar uma análise
 
 Em outro terminal, envie um processo. O exemplo usa PowerShell e guarda o ID retornado para a consulta.
@@ -105,6 +116,14 @@ O campo `analysisSource` indica como o resultado foi gerado:
 
 O resultado e sua origem são salvos juntos. Consultas pelo ID leem a análise salva. Análises antigas aparecem como `LOCAL`.
 
+Com o backend rodando e a chave configurada nele, execute o teste manual em outro terminal PowerShell.
+
+```powershell
+.\scripts\check-openai.ps1
+```
+
+Use `-BaseUrl http://localhost:8081` se a aplicação estiver em outra porta. O script envia um processo de exemplo, exige `analysisSource: "LLM"` e confirma que o resultado salvo é igual ao recebido na criação. A execução pode gerar uma chamada cobrada à OpenAI e grava uma análise no banco usado pelo backend.
+
 ## Armazenamento
 
 A aplicação usa **H2 em arquivo** e cria a tabela ao iniciar. O banco padrão fica em `data/blueprint.mv.db`, relativo ao diretório de execução. São salvos o ID, o título, o tipo, o status, a origem, o resumo, os pontos de atenção e as recomendações. A descrição original não é gravada no H2 como campo da análise.
@@ -119,4 +138,13 @@ Use a mesma URL e preserve o arquivo do banco entre reinícios para continuar co
 
 ## Testes
 
-Execute `.\mvnw.cmd test` no Windows ou `./mvnw test` no Linux e no macOS. A suíte cobre as regras locais, a validação e a recuperação pelo mesmo ID após reiniciar a aplicação. Os testes da OpenAI simulam o provedor e cobrem tanto a resposta válida quanto o retorno às regras locais em caso de falha.
+Execute `.\mvnw.cmd test` no Windows ou `./mvnw test` no Linux e no macOS. A suíte cobre as regras locais, a validação e a recuperação de análises `LOCAL` e `LLM` após reiniciar a aplicação. A OpenAI é simulada nos testes automatizados, inclusive em casos de erro HTTP, timeout, recusa e resposta inválida.
+
+O GitHub Actions executa `verify` no Java 21 e testa a inicialização do JAR com H2 e Swagger, usando um banco temporário. Para repetir o teste do JAR localmente após gerar o pacote, execute `.\scripts\verify-jar.ps1` no PowerShell.
+
+## Demo e checklist do MVP
+
+- [ ] Confirme que o workflow **Maven verification** passou no GitHub Actions.
+- [ ] Inicie o JAR e abra o Swagger UI. Com as regras locais, crie uma análise e confirme `analysisSource: "LOCAL"`.
+- [ ] Reinicie com o mesmo banco H2 e consulte o ID criado, conferindo que o resultado continua disponível.
+- [ ] Inicie o backend com a chave da OpenAI e rode `check-openai.ps1`. Confirme que a análise retorna como `LLM` tanto na criação quanto na consulta.
