@@ -1,20 +1,66 @@
 package com.juno.blueprint_api;
 
 import com.juno.blueprint_api.dto.request.AnalyzeProcessRequest;
+import com.juno.blueprint_api.dto.response.AnalysisSource;
 import com.juno.blueprint_api.dto.response.AnalysisStatus;
+import com.juno.blueprint_api.dto.response.AnalyzeProcessResponse;
 import com.juno.blueprint_api.repository.InMemoryAnalysisRepository;
+import com.juno.blueprint_api.service.LocalProcessAnalyzer;
 import com.juno.blueprint_api.service.ProcessAnalysisService;
+import com.juno.blueprint_api.service.ProcessAnalyzer;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ProcessAnalysisTest {
-    private final ProcessAnalysisService service = new ProcessAnalysisService(new InMemoryAnalysisRepository());
+    private final ProcessAnalysisService service =
+            new ProcessAnalysisService(new InMemoryAnalysisRepository(), new LocalProcessAnalyzer());
+
+    @Test
+    void readsAnalysesStoredBeforeTheSourceFieldWasIntroduced() {
+        var stored = JsonMapper.builder().build().readValue("""
+                {
+                  "id": "35ca731a-82f4-4654-a57d-f8c541bd74c0",
+                  "title": "Compras",
+                  "type": "compras",
+                  "status": "COMPLETED",
+                  "summary": "Análise inicial concluída com regras locais.",
+                  "attentionPoints": [],
+                  "recommendations": []
+                }
+                """, AnalyzeProcessResponse.class);
+
+        assertEquals(AnalysisSource.LOCAL, stored.analysisSource());
+    }
+
+    @Test
+    void createsAndStoresAnalysisFromAnotherAnalyzer() {
+        var request = new AnalyzeProcessRequest("Compras", "A equipe confere todos os pedidos.", "compras");
+        var result = new ProcessAnalyzer.Result(
+                AnalysisSource.LLM, "O processo exige conferência.", List.of("Conferência de pedidos"),
+                List.of("Defina os critérios."));
+        var customService = new ProcessAnalysisService(new InMemoryAnalysisRepository(), input -> {
+            assertEquals(request, input);
+            return result;
+        });
+
+        var response = customService.analyze(request);
+
+        assertEquals(request.title(), response.title());
+        assertEquals(request.type(), response.type());
+        assertEquals(AnalysisStatus.COMPLETED, response.status());
+        assertEquals(result.summary(), response.summary());
+        assertEquals(AnalysisSource.LLM, response.analysisSource());
+        assertEquals(result.attentionPoints(), response.attentionPoints());
+        assertEquals(result.recommendations(), response.recommendations());
+        assertEquals(response, customService.findById(response.id()));
+    }
 
     @Test
     void rejectsMissingAndShortFields() {

@@ -50,6 +50,6 @@ class ProcessAnalysisPersistenceTest {
 
     private ConfigurableApplicationContext startApplication(String url) {
         return new SpringApplicationBuilder(BlueprintApiApplication.class)
-                .run("--server.port=0", "--blueprint.storage.url=" + url);
+                .run("--server.port=0", "--blueprint.storage.url=" + url, "--BLUEPRINT_LLM_API_KEY=");
     }
 }

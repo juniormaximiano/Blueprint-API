@@ -29,7 +29,8 @@ public class ProcesAnalysisController {
     }
 
     @PostMapping
-    @Operation(summary = "Analyze a process", description = "Creates an analysis using local keyword rules.")
+    @Operation(summary = "Analyze a process",
+            description = "Creates an analysis using the configured language model or local rules.")
     @ApiResponse(responseCode = "201", description = "Analysis created")
     @ApiResponse(responseCode = "400", description = "Invalid request")
     public ResponseEntity<AnalyzeProcessResponse> analyze(

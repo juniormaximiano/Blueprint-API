@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "BLUEPRINT_LLM_API_KEY=")
 class ProcessAnalysisHttpTest {
 
     @Autowired
@@ -85,6 +85,7 @@ class ProcessAnalysisHttpTest {
 
         mockMvc.perform(get(created.getHeader(HttpHeaders.LOCATION)).contextPath("/blueprint"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.analysisSource").value("LOCAL"))
                 .andExpect(content().json(created.getContentAsString()));
     }
 

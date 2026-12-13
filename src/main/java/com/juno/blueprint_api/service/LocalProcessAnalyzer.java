@@ -1,0 +1,50 @@
+package com.juno.blueprint_api.service;
+
+import com.juno.blueprint_api.dto.request.AnalyzeProcessRequest;
+import com.juno.blueprint_api.dto.response.AnalysisSource;
+import org.springframework.stereotype.Component;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+@Component
+public class LocalProcessAnalyzer implements ProcessAnalyzer {
+    private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
+    private static final Pattern MANUAL_WORK = Pattern.compile(
+            "\\b(?:manual|manuais|manualmente|planilhas?)\\b", Pattern.UNICODE_CHARACTER_CLASS);
+    private static final Pattern WAIT_OR_APPROVAL = Pattern.compile(
+            "\\b(?:espera|esperas|esperam|esperar|esperando|aprovacao|aprovacoes|"
+                    + "aprova|aprovam|aprovar|aprovad[oa]s?|aprovando)\\b",
+            Pattern.UNICODE_CHARACTER_CLASS);
+    private static final Pattern REWORK = Pattern.compile(
+            "\\b(?:retrabalhos?|refazer)\\b", Pattern.UNICODE_CHARACTER_CLASS);
+
+    @Override
+    public Result analyze(AnalyzeProcessRequest request) {
+        String decomposed = Normalizer.normalize(request.description().toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+        String normalized = ACCENTS.matcher(decomposed).replaceAll("");
+        List<String> attentionPoints = new ArrayList<>();
+        List<String> recommendations = new ArrayList<>();
+        if (MANUAL_WORK.matcher(normalized).find()) {
+            attentionPoints.add("O processo menciona trabalho manual.");
+            recommendations.add("Avalie quais tarefas repetitivas podem ser automatizadas.");
+        }
+        if (WAIT_OR_APPROVAL.matcher(normalized).find()) {
+            attentionPoints.add("O processo menciona espera ou aprovação.");
+            recommendations.add("Defina prazos e responsáveis para cada etapa de aprovação.");
+        }
+        if (REWORK.matcher(normalized).find()) {
+            attentionPoints.add("O processo menciona retrabalho.");
+            recommendations.add("Mapeie em quais etapas o trabalho volta para correção.");
+        }
+        String summary = "Análise inicial concluída com regras locais.";
+        if (attentionPoints.isEmpty()) {
+            summary = "A análise precisa de mais detalhes para identificar pontos de atenção.";
+            recommendations.add("Informe as etapas, os responsáveis e os tempos de espera do processo.");
+        }
+        return new Result(AnalysisSource.LOCAL, summary, attentionPoints, recommendations);
+    }
+}
