@@ -13,6 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
+import java.net.http.HttpTimeoutException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
@@ -73,6 +74,26 @@ class OpenAiProcessAnalyzerTest {
         server.expect(requestTo(URL)).andRespond(withSuccess(completed("""
                 {"summary":"Análise do processo","attentionPoints":[42],"recommendations":[]}
                 """), MediaType.APPLICATION_JSON));
+
+        assertEquals(localAnalyzer.analyze(request), analyzer("test-key", "").analyze(request));
+        server.verify();
+    }
+
+    @Test
+    void usesLocalRulesWhenProviderTimesOut() {
+        server.expect(requestTo(URL)).andRespond(withException(new HttpTimeoutException("test timeout")));
+
+        assertEquals(localAnalyzer.analyze(request), analyzer("test-key", "").analyze(request));
+        server.verify();
+    }
+
+    @Test
+    void usesLocalRulesWhenProviderRefusesToGenerateAnAnalysis() {
+        server.expect(requestTo(URL)).andRespond(withSuccess("""
+                {"status":"completed","output":[{"type":"message","content":[
+                  {"type":"refusal","refusal":"Cannot provide an analysis"}
+                ]}]}
+                """, MediaType.APPLICATION_JSON));
 
         assertEquals(localAnalyzer.analyze(request), analyzer("test-key", "").analyze(request));
         server.verify();
