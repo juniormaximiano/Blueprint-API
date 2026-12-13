@@ -22,3 +22,6 @@ jobs:
           cache: maven
       - name: Verify with Maven
         run: bash ./mvnw --batch-mode verify
+      - name: Start the packaged API and check H2 and Swagger
+        shell: pwsh
+        run: ./scripts/verify-jar.ps1
