@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: "${blueprint.storage.url:jdbc:h2:file:./data/blueprint}"
+    username: sa
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/analysis-schema.sql
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false

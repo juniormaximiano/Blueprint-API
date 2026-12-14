@@ -126,6 +126,8 @@ Use `-BaseUrl http://localhost:8081` se a aplicação estiver em outra porta. O 
 
 ## Armazenamento
 
+A persistência usa Spring Data JPA (`JpaRepository`). As análises são armazenadas como JSON na tabela `process_analysis`, no mesmo formato usado pelas versões anteriores.
+
 A aplicação usa **H2 em arquivo** e cria a tabela ao iniciar. O banco padrão fica em `data/blueprint.mv.db`, relativo ao diretório de execução. São salvos o ID, o título, o tipo, o status, a origem, o resumo, os pontos de atenção e as recomendações. A descrição original não é gravada no H2 como campo da análise.
 
 Para mudar o local do banco, defina `BLUEPRINT_STORAGE_URL` antes de iniciar a aplicação.
