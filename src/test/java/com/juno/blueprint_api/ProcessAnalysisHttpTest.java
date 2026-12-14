@@ -2,6 +2,8 @@ package com.juno.blueprint_api;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
@@ -43,6 +45,36 @@ class ProcessAnalysisHttpTest {
                 .andExpect(jsonPath("$.fieldErrors.title[0]").value("Title is required"))
                 .andExpect(jsonPath("$.fieldErrors.description[0]")
                         .value("Description must have between 20 and 5000 characters"));
+    }
+
+    @Test
+    void documentsLocationAndErrorResponses() throws Exception {
+        String postResponses = "$.paths['/api/v1/processes'].post.responses";
+        String getResponses = "$.paths['/api/v1/processes/{id}'].get.responses";
+        String errorSchema = ".content['application/json'].schema['$ref']";
+        String apiErrorResponse = "#/components/schemas/ApiErrorResponse";
+
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(postResponses + "['201'].headers.Location.schema.type").value("string"))
+                .andExpect(jsonPath(postResponses + "['400']" + errorSchema).value(apiErrorResponse))
+                .andExpect(jsonPath(getResponses + "['400']" + errorSchema).value(apiErrorResponse))
+                .andExpect(jsonPath(getResponses + "['404']" + errorSchema).value(apiErrorResponse));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "{"})
+    void returnsStructuredErrorForMissingOrMalformedBody(String body) throws Exception {
+        mockMvc.perform(post("/api/v1/processes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Request body must contain valid JSON"))
+                .andExpect(jsonPath("$.path").value("/api/v1/processes"))
+                .andExpect(jsonPath("$.fieldErrors").doesNotHaveJsonPath());
     }
 
     @Test

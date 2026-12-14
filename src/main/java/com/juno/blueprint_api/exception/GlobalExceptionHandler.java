@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -29,6 +30,11 @@ public class GlobalExceptionHandler {
             HttpServletRequest request, MethodArgumentTypeMismatchException ex) {
         String message = "Invalid value for '" + ex.getName() + "'";
         return lookupError(request, HttpStatus.BAD_REQUEST, message);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnreadableBody(HttpServletRequest request) {
+        return lookupError(request, HttpStatus.BAD_REQUEST, "Request body must contain valid JSON");
     }
 
     private ResponseEntity<ApiErrorResponse> lookupError(
